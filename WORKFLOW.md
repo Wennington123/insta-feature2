@@ -124,7 +124,20 @@ Exemplo: `content/posts/ssd-vs-hdd.json`
 - FPS: 30
 - Áudio: AAC 44100Hz (trilha -18dB sob SFX)
 
-### 3. Upload (`ig publish`)
+### 3. Capa do reel (`ig cover`)
+
+Sem capa, a Meta usa o **frame 0** como thumbnail — e os reels abrem em preto, entao o
+post ficava sem thumbnail no perfil.
+
+```bash
+node dist/cli.js cover <slug> --at 1.5   # extrai frame, salva em content/assets/covers/
+```
+
+Grava `cover` (URL publica do JPEG) no JSON; o `publish` envia como `cover_url`.
+Sem `cover`, o `publish` manda `thumb_offset=1500` (ms) para pular o frame preto.
+Commit/push do JPEG antes de publicar. Reels ja publicados: trocar a capa no app.
+
+### 4. Upload (`ig publish`)
 
 Via API da Meta:
 ```bash
@@ -176,6 +189,7 @@ node dist/cli.js publish <slug>
 | OGA/Kenney 404 no download | URL via JS | usar espelho GitHub (Calinou) / path `/sites/default/files/` |
 | Wikimedia/Incompetech 403 | bloqueio de User-Agent | `curl -A "Mozilla/5.0"` (incompetech devolve HTML mesmo assim — usar OGA) |
 | `A Meta nao conseguiu baixar a midia` | repo privado, 404 | repo publico ou `IG_MEDIA_BASE_URL` |
+| Reel publicado sem thumbnail | Meta usa o frame 0, que e preto | `ig cover <slug>` antes de publicar; nos ja publicados, troque a capa no app |
 | `Token invalido (code 190)` | token expirado | `ig auth refresh --write` |
 
 ## Próximos Passos

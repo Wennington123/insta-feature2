@@ -21,6 +21,10 @@ export interface Post {
   is_ai_generated?: boolean;
   slides?: Slide[];
   media?: string[];
+  /** URL publica de um JPEG usado como capa do reel (cover_url). */
+  cover?: string;
+  /** Instante em ms do video usado como capa quando nao ha `cover` (thumb_offset). */
+  thumb_offset?: number;
   notes?: string;
 }
 
@@ -44,6 +48,14 @@ function optionalStringArray(value: unknown): string[] | undefined {
     throw new AppError('Campo "media" precisa ser um array de strings.');
   }
   return value as string[];
+}
+
+function optionalNumber(value: unknown, field: string): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new AppError(`Campo "${field}" precisa ser um numero.`);
+  }
+  return value;
 }
 
 function parseSlides(value: unknown): Slide[] | undefined {
@@ -93,6 +105,8 @@ export function parsePost(raw: unknown, source: string): Post {
     is_ai_generated: data.is_ai_generated === true,
     slides: parseSlides(data.slides),
     media: optionalStringArray(data.media),
+    cover: optionalString(data.cover),
+    thumb_offset: optionalNumber(data.thumb_offset, 'thumb_offset'),
     notes: optionalString(data.notes),
   };
 }

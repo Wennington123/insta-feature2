@@ -80,6 +80,11 @@ Entao:
 ### Reel
 - Entregue roteiro em 5 blocos: gancho (0-2s), contexto, 3 pontos, CTA.
 - A capa pode ser um slide `cover` renderizado; o video precisa ser MP4/MOV publico.
+- **Sempre gere a capa**: `ig cover <slug> --at 1.5` extrai um JPEG do video, grava em
+  `content/assets/covers/<slug>.jpg` e preenche `cover` no JSON (`cover_url` na Meta).
+  Sem isso a Meta usa o frame 0 — e os reels abrem em preto, saindo sem thumbnail.
+  Reels ja publicados: o `cover_url` so vale na publicacao; para corrigir o que ja
+  esta no ar, suba o JPEG manualmente em Editar → Capa do Reel.
 
 ### Story
 - Imagem JPEG 9:16 ou video; sem legenda na API (o campo e ignorado).

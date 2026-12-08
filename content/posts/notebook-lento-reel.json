@@ -9,5 +9,6 @@
   "media": [
     "https://cdn.jsdelivr.net/gh/Wennington123/insta-feature2@main/content/reels/notebook-lento-reel.mp4"
   ],
-  "notes": "Reel gerado com a stack FOSS documentada em WORKFLOW.md (VHS + Manim + Matplotlib + FFmpeg, trilha CC0 acid-detective, SFX Kenney CC0). Ads serão impulsionados manualmente pelo usuário."
+  "notes": "Reel gerado com a stack FOSS documentada em WORKFLOW.md (VHS + Manim + Matplotlib + FFmpeg, trilha CC0 acid-detective, SFX Kenney CC0). Ads serão impulsionados manualmente pelo usuário.",
+  "cover": "https://raw.githubusercontent.com/Wennington123/insta-feature2/main/content/assets/covers/notebook-lento-reel.jpg"
 }

@@ -44,6 +44,19 @@ function isVideo(url: string): boolean {
   return /\.(mp4|mov|m4v)(\?.*)?$/i.test(url);
 }
 
+/**
+ * Sem capa, a Meta usa o primeiro frame do video como thumbnail. Os reels da
+ * serie abrem em preto (fade-in do Manim), entao o thumb sai vazio. 1,5s pega
+ * o hook ja visivel.
+ */
+export const DEFAULT_REELS_THUMB_OFFSET_MS = 1500;
+
+/** Capa do reel: `cover` (JPEG desenhado) tem prioridade sobre `thumb_offset`. */
+export function reelsCover(post: Post): { coverUrl?: string; thumbOffset?: number } {
+  if (post.cover) return { coverUrl: post.cover };
+  return { thumbOffset: post.thumb_offset ?? DEFAULT_REELS_THUMB_OFFSET_MS };
+}
+
 function truncate(text: string, size = 100): string {
   return text.length <= size ? text : `${text.slice(0, size)}...`;
 }
@@ -78,6 +91,7 @@ function printDryRun(post: Post, client: GraphClient): void {
     info(`\n  [carrossel] ${carousel.method} ${carousel.url}\n    ${describeParams(Object.fromEntries(new URLSearchParams(carousel.body ?? '')))}`);
   } else {
     const url = media[0] ?? '';
+    const cover = post.type === 'reels' ? reelsCover(post) : {};
     const plan = client.plan('POST', `/${client.userId}/media`, {
       image_url: isVideo(url) ? undefined : url,
       video_url: isVideo(url) ? url : undefined,
@@ -85,6 +99,8 @@ function printDryRun(post: Post, client: GraphClient): void {
       caption: post.type === 'story' ? undefined : post.caption,
       alt_text: post.type === 'image' ? post.alt_text : undefined,
       is_ai_generated: post.is_ai_generated ? 'true' : undefined,
+      cover_url: cover.coverUrl,
+      thumb_offset: cover.thumbOffset === undefined ? undefined : String(cover.thumbOffset),
     });
     info(`\n  [container] ${plan.method} ${plan.url}\n    ${describeParams(Object.fromEntries(new URLSearchParams(plan.body ?? '')))}`);
   }
@@ -98,6 +114,7 @@ function printDryRun(post: Post, client: GraphClient): void {
 
 export async function preflightMedia(post: Post): Promise<void> {
   const media = post.media ?? [];
+  const cover = post.type === 'reels' ? post.cover : undefined;
   const problems: string[] = [];
 
   for (const [index, url] of media.entries()) {
@@ -106,6 +123,15 @@ export async function preflightMedia(post: Post): Promise<void> {
     for (const warning of check.warnings) warn(`${url}: ${warning}`);
     if (!check.ok) {
       for (const problem of check.problems) problems.push(`media[${index}] ${url}: ${problem}`);
+    }
+  }
+
+  if (cover) {
+    step('Verificando capa do reel...');
+    const check = await checkPublicMedia(cover, { expect: 'image' });
+    for (const warning of check.warnings) warn(`${cover}: ${warning}`);
+    if (!check.ok) {
+      for (const problem of check.problems) problems.push(`cover ${cover}: ${problem}`);
     }
   }
 
@@ -155,6 +181,7 @@ async function buildContainer(client: GraphClient, post: Post, options: PublishO
             caption: post.caption,
             mediaType: 'REELS',
             isAiGenerated: post.is_ai_generated,
+            ...reelsCover(post),
           }
         : {
             videoUrl: video ? url : undefined,

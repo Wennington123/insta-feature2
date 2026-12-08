@@ -19,6 +19,7 @@ Agente que **cria o conteudo** da conta `@w.tec_digital` e CLI que **valida, pre
   ```
 - **Identidade visual:** skill de projeto `.commandcode/skills/wtec-visual/SKILL.md` (paleta dark/light, componentes, armadilhas). Carrega automaticamente em sessoes abertas neste repo — use-a em QUALQUER conteudo visual novo.
 - **Stack de reels (testada e aprovada):** Manim + Kokoro TTS (pt-BR) + Lucide/Bootstrap Icons + Kenney (SFX) + FFmpeg. Metodo e receitas em [WORKFLOW.md](./WORKFLOW.md).
+- **Thumbnail dos reels:** a Meta usava o frame 0 (preto) como capa, entao os reels saiam sem thumbnail no perfil. Agora `ig cover <slug>` extrai um JPEG do frame de 1,5s e o `publish` envia `cover_url`; sem capa definida, manda `thumb_offset=1500`.
 - **Pendencias:** criar os ads manualmente no Gerenciador (cria A; depois B/C); clonagem de voz própria (gravar ~5min de leitura limpa; XTTS/RVC quando chegar a amostra).
 
 ## Como este repo funciona
@@ -102,6 +103,8 @@ IG_MACHINE=pc-casa          # opcional, aparece no published.jsonl
 ig doctor                       # diagnostico completo
 ig status --all                 # posts e cota
 ig render <slug>                # gera os JPEGs e atualiza media[]
+ig cover <slug>                 # extrai capa do reel (JPEG) e grava cover no JSON
+ig cover --all                  # capa para todo reel que ainda nao tem
 ig validate <slug>              # regras da API + URLs publicas
 ig preview <slug>               # abre o preview HTML
 ig publish <slug>               # pede confirmacao digitando o slug
@@ -111,6 +114,24 @@ ig limit                        # cota das ultimas 24h
 ```
 
 O `publish` executa: validacao → checagem de midia → `POST /media` → poll `status_code` → `POST /media_publish` → registra em `content/published.jsonl` e marca o post como `published`.
+
+### Capa dos reels
+
+Sem capa explicita, a Meta usa o **primeiro frame** do video como thumbnail — e os reels da série abrem em preto (fade-in do Manim), então saíam sem thumbnail no perfil. O `publish` agora sempre manda um dos dois:
+
+- `cover_url` quando o JSON tem `"cover": "https://.../capa.jpg"` (JPEG 1080x1920, tem prioridade);
+- `thumb_offset` (padrão **1500 ms**) caso contrário, para pular o frame preto.
+
+```bash
+ig cover <slug>                 # extrai frame de 1,5s, salva content/assets/covers/<slug>.jpg
+ig cover <slug> --at 3          # escolhe outro instante (segundos)
+ig cover --all                  # todos os reels sem capa
+ig cover <slug> --force         # refaz uma capa existente
+```
+
+Faca commit/push do JPEG antes de publicar (a Meta baixa por URL). O
+`cover` só vale na criacao do container: reels **ja publicados** precisam ter a
+capa trocada manualmente no app (Editar → Capa do Reel) usando o JPEG gerado.
 
 ## 5. Skill do agente
 

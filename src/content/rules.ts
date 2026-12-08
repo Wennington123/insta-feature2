@@ -73,6 +73,20 @@ export function validatePost(post: Post): Issue[] {
     add('warn', 'alt_text', 'A Meta ignora alt_text em reels/stories; o campo sera descartado.');
   }
 
+  if (post.cover) {
+    if (post.type !== 'reels') {
+      add('warn', 'cover', 'cover so se aplica a reels; sera ignorado.');
+    } else if (!isHttpsPublicUrl(post.cover)) {
+      add('error', 'cover', 'Precisa ser uma URL HTTPS publica.');
+    } else if (!isJpegUrl(post.cover)) {
+      add('error', 'cover', 'A capa do reel precisa ser JPEG.');
+    }
+  }
+
+  if (post.thumb_offset !== undefined && (!Number.isInteger(post.thumb_offset) || post.thumb_offset < 0)) {
+    add('error', 'thumb_offset', 'Use milissegundos inteiros e nao negativos (ex.: 1500).');
+  }
+
   const media = post.media ?? [];
   const expectedMin = post.type === 'carousel' ? LIMITS.carouselMin : 1;
   const expectedMax = post.type === 'carousel' ? LIMITS.carouselMax : 1;

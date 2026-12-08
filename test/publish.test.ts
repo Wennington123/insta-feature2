@@ -208,3 +208,60 @@ test('carrossel cria containers filhos, container pai e publica', async () => {
   const parentCall = calls.find((call) => call.body.includes('media_type=CAROUSEL'));
   assert.ok(parentCall?.body.includes('children=child-1%2Cchild-2%2Cchild-3'));
 });
+
+function reelsPost(overrides: Partial<Post> = {}): Post {
+  return {
+    slug: 'reel-teste',
+    type: 'reels',
+    status: 'ready',
+    caption: 'Legenda do reel',
+    media: ['https://example.com/reel.mp4'],
+    ...overrides,
+  };
+}
+
+function reelsFetch(bodies: string[]): FetchImpl {
+  return async (input, init) => {
+    const url = new URL(String(input));
+    if (init?.method === 'POST') bodies.push(String(init.body ?? ''));
+    if (url.pathname.endsWith('/media')) return json({ id: 'container-1' });
+    if (url.pathname.endsWith('/container-1')) return json({ status_code: 'FINISHED' });
+    if (url.pathname.endsWith('/media_publish')) return json({ id: 'media-1' });
+    if (url.pathname.endsWith('/media-1')) return json({ permalink: 'https://instagram.com/reel/abc' });
+    throw new Error(`rota nao mockada: ${url.pathname}`);
+  };
+}
+
+async function publishReel(post: Post): Promise<string> {
+  const bodies: string[] = [];
+  const client = new GraphClient({ token: 'tok', userId: '123', fetchImpl: reelsFetch(bodies), sleep: async () => {} });
+  const { store } = makeStore();
+  await publishPost(post, client, {
+    yes: true,
+    skipMediaCheck: true,
+    store,
+    wait: { sleep: async () => {} },
+  });
+  const container = bodies.find((body) => body.includes('media_type=REELS'));
+  assert.ok(container, 'container do reel nao foi criado');
+  return container;
+}
+
+test('reel sem capa usa thumb_offset padrao (frame 0 e preto)', async () => {
+  const body = await publishReel(reelsPost());
+  assert.ok(body.includes('thumb_offset=1500'));
+  assert.ok(!body.includes('cover_url'));
+});
+
+test('reel respeita thumb_offset definido no JSON', async () => {
+  const body = await publishReel(reelsPost({ thumb_offset: 2500 }));
+  assert.ok(body.includes('thumb_offset=2500'));
+});
+
+test('reel com cover envia cover_url e ignora thumb_offset', async () => {
+  const body = await publishReel(
+    reelsPost({ cover: 'https://example.com/capa.jpg', thumb_offset: 2500 }),
+  );
+  assert.ok(body.includes(`cover_url=${encodeURIComponent('https://example.com/capa.jpg')}`));
+  assert.ok(!body.includes('thumb_offset'));
+});

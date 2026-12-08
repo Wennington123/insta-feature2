@@ -10,6 +10,7 @@ import { repoRoot } from './paths.js';
 import type { CommandContext } from './commands/util.js';
 
 import * as auth from './commands/auth.js';
+import * as cover from './commands/cover.js';
 import * as doctor from './commands/doctor.js';
 import * as due from './commands/due.js';
 import * as init from './commands/init.js';
@@ -29,6 +30,11 @@ Uso: ig <comando> [opcoes]
 
 Conteudo
   render <slug>              gera JPEGs a partir de slides[] e atualiza as URLs
+  cover <slug>               extrai a capa do reel (JPEG) e grava cover no JSON
+    --at <segundos>          instante do frame (padrao: 1.5)
+    --all                    gera para todo reel sem capa
+    --force                  refaz uma capa existente
+    --check                  valida a URL publica da capa
   validate <slug>            valida legenda, limites e midia (--offline pula URLs)
   preview <slug>             abre o preview HTML no navegador (--no-open)
   status [--all]             lista posts, agendamentos e cota
@@ -133,6 +139,8 @@ export async function main(argv: string[]): Promise<number> {
       return validate.run(ctx);
     case 'render':
       return render.run(ctx);
+    case 'cover':
+      return cover.run(ctx);
     case 'preview':
       return preview.run(ctx);
     case 'publish':

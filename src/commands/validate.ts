@@ -29,6 +29,15 @@ export async function run(ctx: CommandContext): Promise<number> {
         issues.push({ level: 'error', field: `media[${index}]`, message: problem });
       }
     }
+    if (post.type === 'reels' && post.cover) {
+      const check = await checkPublicMedia(post.cover, { expect: 'image' });
+      for (const warning of check.warnings) {
+        issues.push({ level: 'warn', field: 'cover', message: warning });
+      }
+      for (const problem of check.problems) {
+        issues.push({ level: 'error', field: 'cover', message: problem });
+      }
+    }
   } else {
     info(c.dim('modo offline: verificacao de URL ignorada'));
   }

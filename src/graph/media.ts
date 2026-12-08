@@ -17,6 +17,10 @@ export interface ContainerInput {
   isCarouselItem?: boolean;
   isAiGenerated?: boolean;
   mediaType?: 'REELS' | 'STORIES' | 'VIDEO';
+  /** So em REELS: URL publica do JPEG de capa. Tem prioridade sobre thumbOffset. */
+  coverUrl?: string;
+  /** So em REELS: instante em ms do video usado como capa. */
+  thumbOffset?: number;
   trialParams?: string;
 }
 
@@ -54,6 +58,7 @@ export async function createContainer(
   }
 
   const mediaType = input.videoUrl ? (input.mediaType ?? 'VIDEO') : input.mediaType;
+  const isReels = mediaType === 'REELS';
 
   const response = await client.post<{ id?: string }>(`/${client.userId}/media`, {
     image_url: input.imageUrl,
@@ -63,6 +68,9 @@ export async function createContainer(
     alt_text: input.altText,
     is_carousel_item: input.isCarouselItem ? 'true' : undefined,
     is_ai_generated: input.isAiGenerated ? 'true' : undefined,
+    cover_url: isReels ? input.coverUrl : undefined,
+    thumb_offset:
+      isReels && input.thumbOffset !== undefined ? String(input.thumbOffset) : undefined,
     trial_params: input.trialParams,
   });
 

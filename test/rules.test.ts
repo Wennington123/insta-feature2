@@ -72,3 +72,17 @@ test('alt_text em reels gera apenas aviso', () => {
   assert.equal(hasErrors(issues), false);
   assert.ok(issues.some((issue) => issue.field === 'alt_text' && issue.level === 'warn'));
 });
+
+test('capa de reel precisa ser JPEG em URL https', () => {
+  const base = { type: 'reels' as const, media: ['https://example.com/v.mp4'] };
+  assert.ok(errors(post({ ...base, cover: 'http://example.com/capa.jpg' })).includes('cover'));
+  assert.ok(errors(post({ ...base, cover: 'https://example.com/capa.png' })).includes('cover'));
+  assert.deepEqual(errors(post({ ...base, cover: 'https://example.com/capa.jpg' })), []);
+});
+
+test('thumb_offset precisa ser inteiro nao negativo', () => {
+  const base = { type: 'reels' as const, media: ['https://example.com/v.mp4'] };
+  assert.ok(errors(post({ ...base, thumb_offset: -1 })).includes('thumb_offset'));
+  assert.ok(errors(post({ ...base, thumb_offset: 1.5 })).includes('thumb_offset'));
+  assert.deepEqual(errors(post({ ...base, thumb_offset: 1500 })), []);
+});
